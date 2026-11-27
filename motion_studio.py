@@ -12,6 +12,7 @@ import time
 import cv2
 import mediapipe as mp
 import numpy as np
+from gestos import detectar_gesto
 
 
 # Colores BGR para OpenCV.
@@ -119,6 +120,11 @@ def main():
     fps = 0.0
     instante_anterior = time.perf_counter()
     contador_capturas = 0
+    seguimiento_activo = True
+    gesto_candidato = "Sin gesto"
+    gesto_confirmado = "Sin gesto"
+    inicio_gesto = time.perf_counter()
+    ultima_accion = "Ninguna"    
 
     nombre_ventana = "Motion Studio Mini - Captura de movimiento"
     cv2.namedWindow(nombre_ventana, cv2.WINDOW_NORMAL)
@@ -153,8 +159,36 @@ def main():
                 hay_derecha = resultado.right_hand_landmarks is not None
                 hay_manos = hay_izquierda or hay_derecha
                 hay_cuerpo = resultado.pose_landmarks is not None
+                mano = resultado.right_hand_landmarks
 
-                if mostrar_rostro and hay_rostro:
+                if mano is None:
+                    mano = resultado.left_hand_landmarks
+
+                gesto_actual = detectar_gesto(mano)                
+                solicitar_captura = False
+                tiempo_gesto = time.perf_counter()
+
+                if gesto_actual != gesto_candidato:
+                    gesto_candidato = gesto_actual
+                    inicio_gesto = tiempo_gesto
+
+                if tiempo_gesto - inicio_gesto >= 0.7:
+                    if gesto_candidato != gesto_confirmado:
+                        gesto_confirmado = gesto_candidato
+
+                        if gesto_confirmado == "Mano abierta":
+                            seguimiento_activo = True
+                            ultima_accion = "Seguimiento activado"
+
+                        elif gesto_confirmado == "Puno cerrado":
+                            seguimiento_activo = False
+                            ultima_accion = "Seguimiento pausado"
+
+                        elif gesto_confirmado == "Dos dedos":
+                            solicitar_captura = True
+                            ultima_accion = "Captura solicitada"
+
+                if seguimiento_activo and mostrar_rostro and hay_rostro:
                     mp_drawing.draw_landmarks(
                         frame, resultado.face_landmarks,
                         mp_face_mesh.FACEMESH_CONTOURS,
@@ -163,10 +197,10 @@ def main():
                             color=VERDE, thickness=1, circle_radius=1),
                     )
 
-                if mostrar_cuerpo and hay_cuerpo:
+                if seguimiento_activo and mostrar_cuerpo and hay_cuerpo:
                     dibujar_cuerpo(frame, resultado.pose_landmarks)
 
-                if mostrar_manos:
+                if seguimiento_activo and mostrar_manos:
                     for mano, color in ((resultado.left_hand_landmarks, CIAN),
                                         (resultado.right_hand_landmarks, NARANJA)):
                         if mano is not None:
@@ -187,7 +221,7 @@ def main():
                     else:
                         rastros[nombre].clear()
 
-                if mostrar_rastro and mostrar_manos:
+                if seguimiento_activo and mostrar_rastro and mostrar_manos:
                     dibujar_rastro(frame, rastros["izquierda"], CIAN)
                     dibujar_rastro(frame, rastros["derecha"], NARANJA)
 
@@ -237,6 +271,8 @@ def main():
                 estado = "ACTIVO" if actividad > 2.2 else "SUAVE / QUIETO"
                 texto(lienzo, estado, panel_x, 321, 0.71,
                       VERDE if actividad > 2.2 else BLANCO, 2)
+                texto(lienzo, "GESTO DETECTADO", panel_x, 359, 0.48, GRIS)
+                texto(lienzo, gesto_actual, panel_x, 380, 0.60, VERDE)                
                 #texto(lienzo, "La barra muestra una estimacion", panel_x, 359, 0.42, GRIS)
                 #texto(lienzo, "relativa del desplazamiento.", panel_x, 379, 0.42, GRIS)
                 cv2.rectangle(lienzo, (panel_x, 395), (ancho_total - 25, 413), FONDO, -1)
@@ -244,6 +280,15 @@ def main():
                 if longitud > 0:
                     cv2.rectangle(lienzo, (panel_x, 395), (panel_x + longitud, 413), VERDE, -1)
                 #texto(lienzo, "Sin grabacion ni avatar", panel_x, 464, 0.46, GRIS)
+                texto(lienzo, "ESTADO DEL SEGUIMIENTO", panel_x, 445, 0.48, GRIS)
+
+                estado_seguimiento = "ACTIVADO" if seguimiento_activo else "PAUSADO"
+
+                texto(lienzo, estado_seguimiento, panel_x, 470, 0.70,
+                      VERDE if seguimiento_activo else NARANJA, 2)
+
+                texto(lienzo, "ULTIMA ACCION", panel_x, 510, 0.48, GRIS)
+                texto(lienzo, ultima_accion, panel_x, 535, 0.55, BLANCO)                
 
                 inferior = ALTO_ENCABEZADO + ALTO_CAMARA
                 texto(lienzo, "1 Rostro   2 Manos   3 Cuerpo   4 Rastro", 25, inferior + 25, 0.57, BLANCO)
@@ -261,7 +306,7 @@ def main():
                     mostrar_cuerpo = not mostrar_cuerpo
                 if tecla == ord("4"):
                     mostrar_rastro = not mostrar_rastro
-                if tecla in (ord("c"), ord("C")):
+                if tecla in (ord("c"), ord("C")) or solicitar_captura:
                     os.makedirs("capturas", exist_ok=True)
                     contador_capturas += 1
                     nombre = f"capturas/movimiento_{time.strftime('%Y%m%d_%H%M%S')}_{contador_capturas:02d}.png"
