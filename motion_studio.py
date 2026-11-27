@@ -13,7 +13,7 @@ import cv2
 import mediapipe as mp
 import numpy as np
 from gestos import detectar_gesto
-
+from avatar import AvatarMedioCuerpo
 
 # Colores BGR para OpenCV.
 FONDO = (29, 26, 23)
@@ -124,7 +124,9 @@ def main():
     gesto_candidato = "Sin gesto"
     gesto_confirmado = "Sin gesto"
     inicio_gesto = time.perf_counter()
-    ultima_accion = "Ninguna"    
+    ultima_accion = "Ninguna"
+    avatar = AvatarMedioCuerpo()
+    vista_avatar = False        
 
     nombre_ventana = "Motion Studio Mini - Captura de movimiento"
     cv2.namedWindow(nombre_ventana, cv2.WINDOW_NORMAL)
@@ -250,11 +252,15 @@ def main():
                 delta = max(0.001, ahora - instante_anterior)
                 fps = 0.85 * fps + 0.15 * (1 / delta)
                 instante_anterior = ahora
-
+                if seguimiento_activo:
+                    avatar.actualizar(resultado)
                 alto_total = ALTO_ENCABEZADO + ALTO_CAMARA + ALTO_PIE
                 ancho_total = ANCHO_CAMARA + ANCHO_PANEL
                 lienzo = np.full((alto_total, ancho_total, 3), FONDO, dtype=np.uint8)
-                lienzo[ALTO_ENCABEZADO:ALTO_ENCABEZADO + ALTO_CAMARA, :ANCHO_CAMARA] = frame
+                if vista_avatar:
+                    lienzo[ALTO_ENCABEZADO:ALTO_ENCABEZADO + ALTO_CAMARA, :ANCHO_CAMARA] = avatar.dibujar()
+                else:
+                    lienzo[ALTO_ENCABEZADO:ALTO_ENCABEZADO + ALTO_CAMARA, :ANCHO_CAMARA] = frame
                 lienzo[:, ANCHO_CAMARA:] = PANEL
 
                 texto(lienzo, "MOTION STUDIO", 25, 35, 0.85, BLANCO, 2)
@@ -292,12 +298,14 @@ def main():
 
                 inferior = ALTO_ENCABEZADO + ALTO_CAMARA
                 texto(lienzo, "1 Rostro   2 Manos   3 Cuerpo   4 Rastro", 25, inferior + 25, 0.57, BLANCO)
-                texto(lienzo, "C Captura de pantalla     Q Salir", 25, inferior + 53, 0.55, GRIS)
+                texto(lienzo, "C Captura    V Cambiar vista    Q Salir", 25, inferior + 53, 0.55, GRIS)
                 cv2.imshow(nombre_ventana, lienzo)
 
                 tecla = cv2.waitKey(1) & 0xFF
                 if tecla in (ord("q"), ord("Q"), 27):
                     break
+                if tecla in (ord("v"), ord("V")):
+                    vista_avatar = not vista_avatar                
                 if tecla == ord("1"):
                     mostrar_rostro = not mostrar_rostro
                 if tecla == ord("2"):
