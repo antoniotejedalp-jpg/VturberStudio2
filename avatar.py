@@ -8,6 +8,10 @@ class AvatarMedioCuerpo:
     def __init__(self):
         self.inclinacion = 0.0
         self.boca = 0.0
+        self.ojos = [1.0, 1.0]    
+        self.apertura_normal = [0.0, 0.0]
+        self.muestras_ojos = []
+        self.ojos_calibrados = False            
         self.angulos = [125.0, 90.0, 55.0, 90.0]
 
     def suavizar(self, anterior, nuevo):
@@ -52,6 +56,64 @@ class AvatarMedioCuerpo:
             proporcion = min(1, apertura / max(ancho, 1))
 
             self.boca = self.boca * 0.65 + proporcion * 0.35
+
+            # Deteccion independiente de cada ojo
+            puntos_ojos = [
+                (33, 160, 158, 133, 153, 144),
+                (362, 385, 387, 263, 373, 380)
+            ]
+
+            puntos_ojos.sort(
+                key=lambda ojo: rostro[ojo[0]].x
+            )
+
+            def distancia(a, b):
+                return math.hypot(
+                    (rostro[a].x - rostro[b].x) * 800,
+                    (rostro[a].y - rostro[b].y) * 450
+                )
+
+            aperturas = []
+
+            for a, b, c, d, e, f in puntos_ojos:
+
+                ancho = distancia(a, d)
+                alto1 = distancia(b, f)
+                alto2 = distancia(c, e)
+
+                apertura = (alto1 + alto2) / (2 * max(ancho, 1))
+
+                aperturas.append(apertura)
+
+            # Calibracion inicial de los ojos
+            if not self.ojos_calibrados:
+
+                self.muestras_ojos.append(aperturas)
+
+                if len(self.muestras_ojos) >= 20:
+
+                    self.apertura_normal = np.median(
+                        self.muestras_ojos, axis=0
+                    )
+
+                    self.ojos_calibrados = True
+
+                    print("Calibracion de ojos completada")
+
+            else:
+
+                for i in range(2):
+
+                    proporcion = aperturas[i] / max(
+                        self.apertura_normal[i], 0.01
+                    )
+                  
+
+                    if proporcion < 0.55:
+                        self.ojos[i] = 0.0
+
+                    elif proporcion > 0.75:
+                        self.ojos[i] = 1.0         
 
         # Movimiento de los brazos
         if resultado.pose_landmarks is not None:
@@ -140,14 +202,33 @@ class AvatarMedioCuerpo:
                     self.inclinacion, 180, 360,
                     cabello, -1, cv2.LINE_AA)
 
-        # Ojos
-        for x in (-25, 25):
-            cv2.ellipse(imagen, punto(x, -5), (13, 16),
-                        self.inclinacion, 0, 360,
-                        (255, 255, 255), -1, cv2.LINE_AA)
+        # Ojos con parpadeo
+        for i, x in enumerate((-25, 25)):
 
-            cv2.circle(imagen, punto(x, -5),
-                       7, negro, -1, cv2.LINE_AA)
+            alto_ojo = max(1, int(16 * self.ojos[i]))
+
+            if alto_ojo <= 3:
+                cv2.line(
+                    imagen,
+                    punto(x - 13, -5),
+                    punto(x + 13, -5),
+                    negro, 3, cv2.LINE_AA
+                )
+
+            else:
+                cv2.ellipse(
+                    imagen, punto(x, -5),
+                    (13, alto_ojo),
+                    self.inclinacion, 0, 360,
+                    (255, 255, 255), -1, cv2.LINE_AA
+                )
+
+                cv2.ellipse(
+                    imagen, punto(x, -5),
+                    (7, min(7, alto_ojo)),
+                    self.inclinacion, 0, 360,
+                    negro, -1, cv2.LINE_AA
+                )
 
         # Boca
         alto_boca = max(2, int(self.boca * 35))

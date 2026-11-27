@@ -13,7 +13,7 @@ import cv2
 import mediapipe as mp
 import numpy as np
 from gestos import detectar_gesto
-from avatar import AvatarMedioCuerpo
+from avatar_anime import AvatarAnime
 
 # Colores BGR para OpenCV.
 FONDO = (29, 26, 23)
@@ -125,7 +125,7 @@ def main():
     gesto_confirmado = "Sin gesto"
     inicio_gesto = time.perf_counter()
     ultima_accion = "Ninguna"
-    avatar = AvatarMedioCuerpo()
+    avatar = AvatarAnime()
     vista_avatar = False        
 
     nombre_ventana = "Motion Studio Mini - Captura de movimiento"

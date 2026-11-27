@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="70" viewBox="0 0 132 70"><defs><linearGradient id="skin" x2="0.7" y2="1"><stop stop-color="#ffe0c4"/><stop offset="1" stop-color="#d99985"/></linearGradient><linearGradient id="cloth" x2="0.8" y2="1"><stop stop-color="#35435d"/><stop offset="1" stop-color="#151c2d"/></linearGradient><linearGradient id="hair" x2="0.5" y2="1"><stop stop-color="#4a5672"/><stop offset="0.5" stop-color="#273247"/><stop offset="1" stop-color="#151b2b"/></linearGradient><linearGradient id="iris" x2="0" y2="1"><stop stop-color="#15375e"/><stop offset="1" stop-color="#64d6ff"/></linearGradient></defs><g stroke-linecap="round" stroke-linejoin="round">
+<path d="M24 15 Q10 15 10 34 Q10 51 24 54 L96 50 L96 20Z" fill="url(#cloth)" stroke="#101827" stroke-width="3.5"/>
+<path d="M28 20 L89 24" stroke="#4b8bd0" stroke-width="4"/>
+<path d="M84 20 L98 19 L98 51 L84 52Z" fill="#1b2335" stroke="#111827" stroke-width="2"/>
+<path d="M97 23 Q108 15 114 22 L121 28 Q127 34 121 42 L112 49 Q103 51 97 45Z" fill="url(#skin)" stroke="#65434a" stroke-width="2.2"/>
+<path d="M107 24 L112 30 M114 28 L118 34 M117 35 L121 39" stroke="#b98176" stroke-width="1.2"/>
+</g></svg>
