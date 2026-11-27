@@ -12,8 +12,10 @@ import time
 import cv2
 import mediapipe as mp
 import numpy as np
+
 from gestos import detectar_gesto
 from avatar_anime import AvatarAnime
+from perfiles import importar_perfil
 
 # Colores BGR para OpenCV.
 FONDO = (29, 26, 23)
@@ -298,7 +300,7 @@ def main():
 
                 inferior = ALTO_ENCABEZADO + ALTO_CAMARA
                 texto(lienzo, "1 Rostro   2 Manos   3 Cuerpo   4 Rastro", 25, inferior + 25, 0.57, BLANCO)
-                texto(lienzo, "C Captura    V Vista    P Perfil    Q Salir", 25, inferior + 53, 0.55, GRIS)
+                texto(lienzo, "C Captura   V Vista   P Perfil   I Importar   Q Salir", 25, inferior + 53, 0.55, GRIS)
                 cv2.imshow(nombre_ventana, lienzo)
 
                 tecla = cv2.waitKey(1) & 0xFF
@@ -306,6 +308,19 @@ def main():
                     break
                 if tecla in (ord("v"), ord("V")):
                     vista_avatar = not vista_avatar  
+                if tecla in (ord("i"), ord("I")):
+
+                    try:
+                        if importar_perfil(avatar):
+                            ultima_accion = "Perfil importado"
+                            vista_avatar = True
+
+                        else:
+                            ultima_accion = "Importacion cancelada"
+
+                    except Exception as error:
+                        print("Error de importacion:", error)
+                        ultima_accion = "Perfil invalido"                    
                 if tecla in (ord("p"), ord("P")):
                     perfiles = avatar.perfiles_disponibles()
 
