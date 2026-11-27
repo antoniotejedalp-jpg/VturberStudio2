@@ -264,7 +264,7 @@ def main():
                 lienzo[:, ANCHO_CAMARA:] = PANEL
 
                 texto(lienzo, "MOTION STUDIO", 25, 35, 0.85, BLANCO, 2)
-                texto(lienzo, "CAPTURA DE MOVIMIENTO", 26, 57, 0.41, GRIS)
+                texto(lienzo, f"PERFIL: {avatar.perfil.upper()}", 26, 57, 0.41, GRIS)
                 texto(lienzo, f"{fps:.0f} FPS", ANCHO_CAMARA - 103, 40, 0.60, VERDE)
 
                 panel_x = ANCHO_CAMARA + 24
@@ -298,14 +298,32 @@ def main():
 
                 inferior = ALTO_ENCABEZADO + ALTO_CAMARA
                 texto(lienzo, "1 Rostro   2 Manos   3 Cuerpo   4 Rastro", 25, inferior + 25, 0.57, BLANCO)
-                texto(lienzo, "C Captura    V Cambiar vista    Q Salir", 25, inferior + 53, 0.55, GRIS)
+                texto(lienzo, "C Captura    V Vista    P Perfil    Q Salir", 25, inferior + 53, 0.55, GRIS)
                 cv2.imshow(nombre_ventana, lienzo)
 
                 tecla = cv2.waitKey(1) & 0xFF
                 if tecla in (ord("q"), ord("Q"), 27):
                     break
                 if tecla in (ord("v"), ord("V")):
-                    vista_avatar = not vista_avatar                
+                    vista_avatar = not vista_avatar  
+                if tecla in (ord("p"), ord("P")):
+                    perfiles = avatar.perfiles_disponibles()
+
+                    if perfiles:
+                        indice = perfiles.index(avatar.perfil)
+                        siguiente = (indice + 1) % len(perfiles)
+
+                        try:
+                            avatar.cambiar_perfil(
+                                perfiles[siguiente]
+                            )
+
+                            ultima_accion = "Perfil cambiado"
+                            vista_avatar = True
+
+                        except (ValueError, FileNotFoundError, cv2.error) as error:
+                            print(error)
+                            ultima_accion = "Perfil invalido"                                  
                 if tecla == ord("1"):
                     mostrar_rostro = not mostrar_rostro
                 if tecla == ord("2"):

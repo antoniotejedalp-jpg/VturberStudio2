@@ -7,9 +7,11 @@ from avatar import AvatarMedioCuerpo
 
 
 class AvatarAnime(AvatarMedioCuerpo):
-    def __init__(self):
+    def __init__(self, perfil="anime"):
         super().__init__()
-        carpeta = Path(__file__).resolve().parent / 'recursos' / 'anime'
+        self.perfil = perfil
+
+        carpeta = Path(__file__).resolve().parent / "recursos" / perfil
         self.capas = {}
         for archivo in carpeta.glob('*.png'):
             imagen = cv2.imdecode(np.fromfile(archivo, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
@@ -21,7 +23,7 @@ class AvatarAnime(AvatarMedioCuerpo):
         necesarias += [f'boca_{i}' for i in range(4)]
         for nombre in necesarias:
             if nombre not in self.capas:
-                raise FileNotFoundError(f'Falta recursos/anime/{nombre}.png')
+                raise FileNotFoundError(f'Falta recursos/{perfil}/{nombre}.png')
         # Precomponer las 16 expresiones para evitar mezclarlas en cada cuadro.
         self.caras = {}
         for izq in ('abierto', 'cerrado'):
@@ -32,6 +34,24 @@ class AvatarAnime(AvatarMedioCuerpo):
                         self.componer_rgba(cara, self.capas[nombre])
                     self.caras[(izq, der, boca)] = cara
 
+    def perfiles_disponibles(self):
+        carpeta = Path(__file__).resolve().parent / "recursos"
+
+        perfiles = []
+
+        for perfil in carpeta.iterdir():
+            if perfil.is_dir():
+                if (perfil / "cabeza.png").exists():
+                    perfiles.append(perfil.name)
+
+        return sorted(perfiles)
+
+    def cambiar_perfil(self, perfil):
+        nuevo_avatar = AvatarAnime(perfil)
+
+        self.capas = nuevo_avatar.capas
+        self.caras = nuevo_avatar.caras
+        self.perfil = nuevo_avatar.perfil
     @staticmethod
     def componer_rgba(destino, capa):
         a = capa[:, :, 3:4].astype(np.float32) / 255
