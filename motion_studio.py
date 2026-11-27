@@ -105,8 +105,8 @@ def main():
         print("Si tienes otra webcam, cambia VideoCapture(0) por VideoCapture(1).")
         return 1
 
-    camara.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-    camara.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+    camara.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+    camara.set(cv2.CAP_PROP_FRAME_HEIGHT, 360)
     camara.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
     mostrar_rostro = True
@@ -128,7 +128,7 @@ def main():
     try:
         with mp_holistic.Holistic(
             static_image_mode=False,
-            model_complexity=1,
+            model_complexity=0,
             smooth_landmarks=True,
             refine_face_landmarks=False,
             min_detection_confidence=0.5,
