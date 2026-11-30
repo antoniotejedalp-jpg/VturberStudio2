@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VTuber Studio 3D</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Librerías locales/CDN para MediaPipe Holistic y Kalidokit -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/holistic.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3.1675466124/drawing_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/kalidokit@1.1.5/dist/kalidokit.umd.js"></script>
+
+  <!-- Mapa de importación para Three.js y @pixiv/three-vrm -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.167.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.167.0/examples/jsm/",
+        "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.1.5/lib/three-vrm.module.min.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="canvas-3d"></canvas>
+  <div id="drop-overlay">SUELTA EL ARCHIVO .VRM PARA CARGAR MODELO</div>
+
+  <!-- Aviso mínimo cuando el HUD está oculto -->
+  <div id="hud-restore-hint" style="display: none;">Presiona [H] para mostrar controles</div>
+
+  <!-- Panel Dock Lateral estilo OBS -->
+  <aside id="hud-panel">
+    <div class="dock-titlebar">
+      <span>CONTROLES DE CAPTURA</span>
+      <span id="model-name-tag" class="dock-status-tag">avatar.vrm</span>
+    </div>
+
+    <div class="dock-body">
+      <div class="section-label">ESTADO DE TRACKING</div>
+      <div class="telemetry-box">
+        <div class="telemetry-row">
+          <span>Rostro / Boca</span>
+          <span id="status-face" class="badge off">INACTIVO</span>
+        </div>
+        <div class="telemetry-row">
+          <span>Cuerpo / Pose</span>
+          <span id="status-pose" class="badge off">INACTIVO</span>
+        </div>
+        <div class="telemetry-row">
+          <span>Manos / Dedos</span>
+          <span id="status-hands" class="badge off">INACTIVO</span>
+        </div>
+      </div>
+
+      <div class="section-label">ESCENA / FONDO</div>
+      <div class="obs-btn-group">
+        <button id="btn-bg-virtual" class="active" title="Atajo: F1">Estudio</button>
+        <button id="btn-bg-chroma" title="Atajo: F2">Croma</button>
+        <button id="btn-bg-dark" title="Atajo: F3">Oscuro</button>
+      </div>
+
+      <div class="section-label">ENCUADRE DE CÁMARA</div>
+      <div class="obs-btn-group two-cols">
+        <button id="btn-cam-full" class="active" title="Atajo: 1">Cuerpo [1]</button>
+        <button id="btn-cam-bust" title="Atajo: 2">Plano Medio [2]</button>
+      </div>
+      <div class="section-label">EXPRESIONES FACIALES</div>
+      <div class="obs-btn-group expr-grid">
+        <button id="btn-expr-neutral" class="active" title="Atajo: 3">Neutral [3]</button>
+        <button id="btn-expr-happy" title="Atajo: 4">Feliz [4]</button>
+        <button id="btn-expr-angry" title="Atajo: 5">Enojado [5]</button>
+        <button id="btn-expr-sad" title="Atajo: 6">Triste [6]</button>
+        <button id="btn-expr-surprised" title="Atajo: 7">Sorpresa [7]</button>
+        <button id="btn-expr-relaxed" title="Atajo: 8">Relajado [8]</button>
+      </div>
+
+      <div class="section-label">AVATAR Y GRABACIÓN</div>
+      <div class="obs-action-list">
+        <input type="file" id="input-vrm-file" accept=".vrm" style="display: none;" />
+        <button id="btn-load-vrm" class="obs-btn">
+          <span>Cargar Modelo .VRM</span>
+          <kbd>O</kbd>
+        </button>
+        <button id="btn-calibrate" class="obs-btn" title="Atajo: C">
+          <span>Calibrar Posición</span>
+          <kbd>C</kbd>
+        </button>
+        <button id="btn-toggle-cam" class="obs-btn" title="Atajo: V">
+          <span>Monitor de Cámara</span>
+          <kbd>V</kbd>
+        </button>
+        <button id="btn-hide-hud" class="obs-btn" title="Atajo: H">
+          <span>Ocultar Interfaz</span>
+          <kbd>H</kbd>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Dock Picture-in-Picture estilo OBS -->
+  <div id="pip-container">
+    <div class="dock-titlebar">
+      <span>FUENTE DE VIDEO</span>
+      <kbd>V</kbd>
+    </div>
+    <video id="webcam-video" autoplay playsinline muted style="display: none;"></video>
+    <canvas id="guide-canvas" width="320" height="240"></canvas>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

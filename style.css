@@ -1,0 +1,253 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #18181b;
+  color: #e4e4e7;
+}
+
+#canvas-3d {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}
+
+/* Panel Dock Lateral (Estilo OBS Dark) */
+#hud-panel {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  width: 270px;
+  background-color: #27272a;
+  border: 1px solid #3f3f46;
+  border-radius: 2px;
+  z-index: 10;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  max-width: calc(100vw - 32px);
+}
+
+.dock-titlebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #1f1f23;
+  border-bottom: 1px solid #3f3f46;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #d4d4d8;
+  user-select: none;
+}
+
+.dock-status-tag {
+  background-color: #3f3f46;
+  color: #e4e4e7;
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 0.65rem;
+}
+
+.dock-body {
+  padding: 10px;
+}
+
+.section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #a1a1aa;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+  margin-top: 10px;
+}
+
+.section-label:first-child {
+  margin-top: 0;
+}
+
+/* Lista de telemetría plana */
+.telemetry-box {
+  background-color: #1f1f23;
+  border: 1px solid #3f3f46;
+  border-radius: 2px;
+}
+
+.telemetry-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  border-bottom: 1px solid #2e2e34;
+}
+
+.telemetry-row:last-child {
+  border-bottom: none;
+}
+
+.badge {
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge.off {
+  background-color: #3f2226;
+  color: #f87171;
+  border: 1px solid #7f1d1d;
+}
+
+.badge.on {
+  background-color: #163828;
+  color: #4ade80;
+  border: 1px solid #15803d;
+}
+
+/* Botones cuadrados tipo OBS */
+.obs-btn-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.obs-btn-group button,
+.obs-btn {
+  background-color: #3a3a40;
+  border: 1px solid #52525b;
+  border-radius: 2px;
+  color: #f4f4f5;
+  font-size: 0.76rem;
+  padding: 6px 8px;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+.obs-btn-group button:hover,
+.obs-btn:hover {
+  background-color: #4b4b53;
+}
+
+.obs-btn-group button.active {
+  background-color: #284b7a;
+  border-color: #3b82f6;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.obs-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.obs-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+kbd {
+  background-color: #18181b;
+  border: 1px solid #3f3f46;
+  border-radius: 2px;
+  padding: 1px 5px;
+  font-size: 0.68rem;
+  font-family: Consolas, monospace;
+  color: #a1a1aa;
+}
+
+/* Dock Picture-in-Picture (Monitor de video) */
+#pip-container {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  width: 280px;
+  background-color: #27272a;
+  border: 1px solid #3f3f46;
+  border-radius: 2px;
+  z-index: 10;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+#guide-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  background-color: #09090b;
+  transform: scaleX(-1);
+}
+
+.badge.auto {
+  background-color: #1e3a5f;
+  color: #60a5fa;
+  border: 1px solid #1d4ed8;
+}
+
+.dock-status-tag {
+  max-width: 115px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#drop-overlay {
+  display: none;
+  position: fixed;
+  inset: 12px;
+  background-color: rgba(24, 24, 27, 0.85);
+  border: 2px dashed #3b82f6;
+  color: #f4f4f5;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  justify-content: center;
+  align-items: center;
+  z-index: 50;
+  pointer-events: none;
+}
+
+#drop-overlay.visible {
+  display: flex;
+}
+
+.obs-btn-group.two-cols {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+#hud-restore-hint {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  background-color: rgba(24, 24, 27, 0.75);
+  border: 1px solid #3f3f46;
+  color: #a1a1aa;
+  font-size: 0.72rem;
+  padding: 4px 8px;
+  border-radius: 2px;
+  z-index: 20;
+}
+
+.obs-btn-group.expr-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.obs-btn-group.expr-grid button {
+  font-size: 0.7rem;
+  padding: 5px 4px;
+}
