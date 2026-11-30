@@ -25,17 +25,12 @@
 <body>
   <canvas id="canvas-3d"></canvas>
   <div id="drop-overlay">SUELTA EL ARCHIVO .VRM PARA CARGAR MODELO</div>
-
-  <!-- Aviso mínimo cuando el HUD está oculto -->
   <div id="hud-restore-hint" style="display: none;">Presiona [H] para mostrar controles</div>
-
-  <!-- Panel Dock Lateral estilo OBS -->
   <aside id="hud-panel">
     <div class="dock-titlebar">
       <span>CONTROLES DE CAPTURA</span>
       <span id="model-name-tag" class="dock-status-tag">avatar.vrm</span>
     </div>
-
     <div class="dock-body">
       <div class="section-label">ESTADO DE TRACKING</div>
       <div class="telemetry-box">
@@ -52,14 +47,12 @@
           <span id="status-hands" class="badge off">INACTIVO</span>
         </div>
       </div>
-
       <div class="section-label">ESCENA / FONDO</div>
       <div class="obs-btn-group">
         <button id="btn-bg-virtual" class="active" title="Atajo: F1">Estudio</button>
         <button id="btn-bg-chroma" title="Atajo: F2">Croma</button>
         <button id="btn-bg-dark" title="Atajo: F3">Oscuro</button>
       </div>
-
       <div class="section-label">ENCUADRE DE CÁMARA</div>
       <div class="obs-btn-group two-cols">
         <button id="btn-cam-full" class="active" title="Atajo: 1">Cuerpo [1]</button>
@@ -74,7 +67,6 @@
         <button id="btn-expr-surprised" title="Atajo: 7">Sorpresa [7]</button>
         <button id="btn-expr-relaxed" title="Atajo: 8">Relajado [8]</button>
       </div>
-
       <div class="section-label">AVATAR Y GRABACIÓN</div>
       <div class="obs-action-list">
         <input type="file" id="input-vrm-file" accept=".vrm" style="display: none;" />
@@ -94,11 +86,13 @@
           <span>Ocultar Interfaz</span>
           <kbd>H</kbd>
         </button>
+        <button id="btn-toggle-voice" class="obs-btn" title="Atajo: M">
+          <span>Comandos de Voz</span>
+          <kbd id="voice-status-kbd">OFF</kbd>
+        </button>
       </div>
     </div>
   </aside>
-
-  <!-- Dock Picture-in-Picture estilo OBS -->
   <div id="pip-container">
     <div class="dock-titlebar">
       <span>FUENTE DE VIDEO</span>
@@ -107,7 +101,6 @@
     <video id="webcam-video" autoplay playsinline muted style="display: none;"></video>
     <canvas id="guide-canvas" width="320" height="240"></canvas>
   </div>
-
   <script type="module" src="app.js"></script>
 </body>
 </html>

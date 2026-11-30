@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 
-// --- 1. REFERENCIAS A ELEMENTOS DEL DOM ---
 const canvas3D = document.getElementById('canvas-3d');
 const hudPanel = document.getElementById('hud-panel');
 const hudRestoreHint = document.getElementById('hud-restore-hint');
@@ -16,8 +15,9 @@ const guideCanvas = document.getElementById('guide-canvas');
 const guideCtx = guideCanvas.getContext('2d');
 const inputVrmFile = document.getElementById('input-vrm-file');
 const dropOverlay = document.getElementById('drop-overlay');
+const btnToggleVoice = document.getElementById('btn-toggle-voice');
+const voiceStatusKbd = document.getElementById('voice-status-kbd');
 
-// --- 2. CONFIGURACIÓN DE ESCENA, CÁMARA Y RENDERIZADOR ---
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1e2230);
 scene.fog = new THREE.FogExp2(0x1e2230, 0.08);
@@ -48,7 +48,6 @@ shadowRing.rotation.x = -Math.PI / 2;
 shadowRing.position.y = 0.005;
 scene.add(shadowRing);
 
-// --- 3. CARGA DINÁMICA DE MODELOS .VRM ---
 let currentVrm = null;
 let currentObjectUrl = null;
 
@@ -86,7 +85,7 @@ function cargarModeloVRM(url, nombreArchivo = 'avatar.vrm') {
   );
 }
 
-cargarModeloVRM('./avatar.vrm', 'avatar.vrm');
+cargarModeloVRM('./assets/avatar.vrm', 'avatar.vrm');
 
 document.getElementById('btn-load-vrm').onclick = () => inputVrmFile.click();
 
@@ -119,7 +118,6 @@ function procesarArchivoVRM(file) {
   cargarModeloVRM(currentObjectUrl, file.name);
 }
 
-// --- 4. CALIBRACIÓN, ENCUADRES, EXPRESIONES Y CONTROLES ---
 const calibracion = { caderaX: 0.5, caderaY: 0.65, escalaCuerpo: 0.30 };
 const lecturaActual = { caderaX: 0.5, caderaY: 0.65, escalaCuerpo: 0.30 };
 
@@ -165,26 +163,43 @@ function setCameraFraming(preset) {
     camLookAtTarget.set(0.0, 1.05, 0.0);
     document.getElementById('btn-cam-full')?.classList.add('active');
   } else if (preset === 'bust') {
-    camTargetPos.set(0.0, 1.42, 2.05);
-    camLookAtTarget.set(0.0, 1.35, 0.0);
+    // Ángulo clásico de VTuber enfocado en el busto
+    camTargetPos.set(0.0, 1.48, 1.55);
+    camLookAtTarget.set(0.0, 1.38, 0.0);
     document.getElementById('btn-cam-bust')?.classList.add('active');
   }
 }
 
 let emocionActiva = 'neutral';
+let timerEmocionTemporal = null;
 const listaEmociones = ['neutral', 'happy', 'angry', 'sad', 'surprised', 'relaxed'];
 
-function setExpresionFacial(emocion) {
+function setExpresionFacial(emocion, duracionSegundos = 0) {
+  if (timerEmocionTemporal) {
+    clearTimeout(timerEmocionTemporal);
+    timerEmocionTemporal = null;
+  }
+
   emocionActiva = emocion;
   listaEmociones.forEach((em) => {
     const btn = document.getElementById(`btn-expr-${em}`);
     if (btn) btn.classList.toggle('active', em === emocion);
   });
+
+  if (emocion !== 'neutral' && duracionSegundos > 0) {
+    timerEmocionTemporal = setTimeout(() => {
+      emocionActiva = 'neutral';
+      listaEmociones.forEach((em) => {
+        const btn = document.getElementById(`btn-expr-${em}`);
+        if (btn) btn.classList.toggle('active', em === 'neutral');
+      });
+    }, duracionSegundos * 1000);
+  }
 }
 
 listaEmociones.forEach((em) => {
   const btn = document.getElementById(`btn-expr-${em}`);
-  if (btn) btn.onclick = () => setExpresionFacial(em);
+  if (btn) btn.onclick = () => setExpresionFacial(em, 0);
 });
 
 let hudVisible = true;
@@ -194,6 +209,122 @@ function toggleHudVisibility() {
   pipContainer.style.display = hudVisible ? 'block' : 'none';
   hudRestoreHint.style.display = hudVisible ? 'none' : 'block';
 }
+
+// --- COMANDOS DE VOZ  ---
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let reconocimientoVoz = null;
+let vozActiva = false;
+
+function procesarComandoDeVoz(textoCrudo) {
+  const frase = textoCrudo.toLowerCase().trim();
+
+  if (frase.includes('croma') || frase.includes('chroma') || frase.includes('verde')) {
+    setEnvironmentMode('chroma');
+    return;
+  }
+  if (frase.includes('oscuro') || frase.includes('noche') || frase.includes('negro')) {
+    setEnvironmentMode('dark');
+    return;
+  }
+  if (frase.includes('estudio') || frase.includes('normal') || frase.includes('ambiente')) {
+    setEnvironmentMode('virtual');
+    return;
+  }
+
+  if (frase.includes('acercar') || frase.includes('acerca') || frase.includes('zoom') || frase.includes('medio') || frase.includes('busto')) {
+    setCameraFraming('bust');
+    return;
+  }
+  if (frase.includes('alejar') || frase.includes('aleja') || frase.includes('completo') || frase.includes('lejos')) {
+    setCameraFraming('full');
+    return;
+  }
+
+  if (frase.includes('feliz') || frase.includes('alegre') || frase.includes('contento')) {
+    setExpresionFacial('happy', 4.5);
+    return;
+  }
+  if (frase.includes('enojado') || frase.includes('enojada') || frase.includes('furioso') || frase.includes('molesto')) {
+    setExpresionFacial('angry', 4.5);
+    return;
+  }
+  if (frase.includes('triste') || frase.includes('deprimido') || frase.includes('llorar')) {
+    setExpresionFacial('sad', 4.5);
+    return;
+  }
+  if (frase.includes('sorpresa') || frase.includes('sorprendido') || frase.includes('asombrado')) {
+    setExpresionFacial('surprised', 4.5);
+    return;
+  }
+  if (frase.includes('relajado') || frase.includes('tranquilo') || frase.includes('calma')) {
+    setExpresionFacial('relaxed', 4.5);
+    return;
+  }
+  if (frase.includes('neutral')) {
+    setExpresionFacial('neutral', 0);
+  }
+}
+
+function inicializarReconocimientoVoz() {
+  if (!SpeechRecognition) {
+    if (btnToggleVoice) btnToggleVoice.disabled = true;
+    if (voiceStatusKbd) voiceStatusKbd.textContent = 'N/A';
+    return;
+  }
+
+  reconocimientoVoz = new SpeechRecognition();
+  reconocimientoVoz.lang = 'es-MX';
+  reconocimientoVoz.continuous = true;
+  reconocimientoVoz.interimResults = false;
+
+  reconocimientoVoz.onresult = (event) => {
+    const ultimoIndice = event.results.length - 1;
+    const transcripcion = event.results[ultimoIndice][0].transcript;
+    procesarComandoDeVoz(transcripcion);
+  };
+
+  reconocimientoVoz.onend = () => {
+    if (vozActiva) {
+      try {
+        reconocimientoVoz.start();
+      } catch (_) {}
+    }
+  };
+
+  reconocimientoVoz.onerror = (e) => {
+    if (e.error === 'not-allowed') {
+      vozActiva = false;
+      actualizarEstadoBotonVoz();
+    }
+  };
+}
+
+function actualizarEstadoBotonVoz() {
+  if (!btnToggleVoice || !voiceStatusKbd) return;
+  btnToggleVoice.classList.toggle('active', vozActiva);
+  voiceStatusKbd.textContent = vozActiva ? 'ON' : 'OFF';
+}
+
+function toggleVoz() {
+  if (!SpeechRecognition) return;
+  if (!reconocimientoVoz) inicializarReconocimientoVoz();
+
+  vozActiva = !vozActiva;
+  actualizarEstadoBotonVoz();
+
+  if (vozActiva) {
+    try {
+      reconocimientoVoz.start();
+    } catch (_) {}
+  } else {
+    try {
+      reconocimientoVoz.stop();
+    } catch (_) {}
+  }
+}
+
+if (btnToggleVoice) btnToggleVoice.onclick = toggleVoz;
+inicializarReconocimientoVoz();
 
 document.getElementById('btn-bg-virtual').onclick = () => setEnvironmentMode('virtual');
 document.getElementById('btn-bg-chroma').onclick = () => setEnvironmentMode('chroma');
@@ -212,15 +343,16 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'F3') { e.preventDefault(); setEnvironmentMode('dark'); }
   if (e.key === '1') setCameraFraming('full');
   if (e.key === '2') setCameraFraming('bust');
-  if (e.key === '3') setExpresionFacial('neutral');
-  if (e.key === '4') setExpresionFacial('happy');
-  if (e.key === '5') setExpresionFacial('angry');
-  if (e.key === '6') setExpresionFacial('sad');
-  if (e.key === '7') setExpresionFacial('surprised');
-  if (e.key === '8') setExpresionFacial('relaxed');
+  if (e.key === '3') setExpresionFacial('neutral', 0);
+  if (e.key === '4') setExpresionFacial('happy', 0);
+  if (e.key === '5') setExpresionFacial('angry', 0);
+  if (e.key === '6') setExpresionFacial('sad', 0);
+  if (e.key === '7') setExpresionFacial('surprised', 0);
+  if (e.key === '8') setExpresionFacial('relaxed', 0);
   if (e.key.toLowerCase() === 'c') calibrarPosicion();
   if (e.key.toLowerCase() === 'o') inputVrmFile.click();
   if (e.key.toLowerCase() === 'h') toggleHudVisibility();
+  if (e.key.toLowerCase() === 'm') toggleVoz();
   if (e.key.toLowerCase() === 'v') {
     pipContainer.style.display = pipContainer.style.display === 'none' ? 'block' : 'none';
   }
@@ -232,13 +364,12 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// --- 5. CAPTURA Y FILTRADO PREVIO DE LANDMARKS ---
+// --- 5. CAPTURA Y FILTRADO ESTABILIZADO DE LANDMARKS ---
 let ultimosResultados = null;
 const bufferPose2D = [];
 const bufferPose3D = [];
 
-// Suaviza coordenadas (x, y, z) crudas antes de que Kalidokit calcule ángulos
-function filtrarLandmarks(actuales, buffer, factor = 0.55) {
+function filtrarLandmarks(actuales, buffer, factor = 0.28) {
   if (!actuales) return null;
   if (buffer.length !== actuales.length) {
     buffer.length = 0;
@@ -250,11 +381,16 @@ function filtrarLandmarks(actuales, buffer, factor = 0.55) {
     const p = actuales[i];
     const b = buffer[i];
     const dist = Math.hypot(p.x - b.x, p.y - b.y);
-    // Si el punto se mueve rápido, responde rápido (0.75); si está quieto, filtra ruido (0.35)
-    const alpha = dist > 0.03 ? 0.78 : factor;
-    b.x = b.x + (p.x - b.x) * alpha;
-    b.y = b.y + (p.y - b.y) * alpha;
-    b.z = b.z + (p.z - b.z) * alpha;
+    if (dist > 0.16) {
+      b.x = b.x + (p.x - b.x) * 0.12;
+      b.y = b.y + (p.y - b.y) * 0.12;
+      b.z = b.z + (p.z - b.z) * 0.08;
+    } else {
+      const alpha = dist > 0.025 ? Math.min(factor * 1.6, 0.45) : factor * 0.65;
+      b.x = b.x + (p.x - b.x) * alpha;
+      b.y = b.y + (p.y - b.y) * alpha;
+      b.z = b.z + (p.z - b.z) * (alpha * 0.6);
+    }
     b.visibility = p.visibility;
   }
   return buffer;
@@ -268,8 +404,8 @@ detector.setOptions({
   modelComplexity: 1,
   smoothLandmarks: true,
   refineFaceLandmarks: true,
-  minDetectionConfidence: 0.60,
-  minTrackingConfidence: 0.60
+  minDetectionConfidence: 0.65,
+  minTrackingConfidence: 0.65
 });
 
 function actualizarBadge(elemento, activo) {
@@ -289,12 +425,10 @@ detector.onResults((res) => {
     guideCtx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
     guideCtx.drawImage(res.image, 0, 0, guideCanvas.width, guideCanvas.height);
 
-    // Dibujar cuerpo
     if (res.poseLandmarks && window.drawConnectors) {
       window.drawConnectors(guideCtx, res.poseLandmarks, window.POSE_CONNECTIONS, { color: '#38bdf8', lineWidth: 2 });
       window.drawLandmarks(guideCtx, res.poseLandmarks, { color: '#f472b6', lineWidth: 1, radius: 2 });
     }
-    // Dibujar puntos de manos para diagnóstico visual
     if (res.leftHandLandmarks && window.drawConnectors) {
       window.drawConnectors(guideCtx, res.leftHandLandmarks, window.HAND_CONNECTIONS, { color: '#4ade80', lineWidth: 2 });
     }
@@ -313,9 +447,15 @@ async function iniciarCamaraLocal() {
     videoElem.srcObject = stream;
     await videoElem.play();
 
+    let procesandoCuadro = false;
     const procesarCuadro = async () => {
-      if (videoElem.readyState >= 2) {
-        await detector.send({ image: videoElem });
+      if (videoElem.readyState >= 2 && !procesandoCuadro) {
+        procesandoCuadro = true;
+        try {
+          await detector.send({ image: videoElem });
+        } finally {
+          procesandoCuadro = false;
+        }
       }
       requestAnimationFrame(procesarCuadro);
     };
@@ -325,7 +465,6 @@ async function iniciarCamaraLocal() {
   }
 }
 
-// --- 6. ANIMACIÓN ADAPTATIVA + VIDA IDLE + EXPRESIONES ---
 const tmpEuler = new THREE.Euler();
 const tmpQuat = new THREE.Quaternion();
 
@@ -338,12 +477,19 @@ let tiempoSinManoIzq = 0;
 let tiempoSinManoDer = 0;
 let brazoIzqActivo = false;
 let brazoDerActivo = false;
+let faseCaminata = 0;
+let intensidadCaminata = 0;
+let prevRodillaIzqY = null;
+let prevRodillaDerY = null;
+let prevTobilloIzqY = null;
+let prevTobilloDerY = null;
+let prevCaderaX = null;
 
 function aplicarZonaMuerta(valor, umbral = 0.015) {
   return Math.abs(valor) < umbral ? 0 : valor;
 }
 
-function rotarHuesoAdaptativo(nombreHueso, rotacion, minAlpha = 0.22, maxAlpha = 0.65, orden = 'XYZ') {
+function rotarHuesoAdaptativo(nombreHueso, rotacion, minAlpha = 0.16, maxAlpha = 0.48, orden = 'XYZ') {
   if (!currentVrm || !rotacion) return;
   const hueso = currentVrm.humanoid.getNormalizedBoneNode(nombreHueso);
   if (!hueso) return;
@@ -352,15 +498,14 @@ function rotarHuesoAdaptativo(nombreHueso, rotacion, minAlpha = 0.22, maxAlpha =
   tmpQuat.setFromEuler(tmpEuler);
 
   const deltaAngular = hueso.quaternion.angleTo(tmpQuat);
-  if (deltaAngular < 0.004) return;
+  if (deltaAngular < 0.012) return;
 
-  const factorVelocidad = THREE.MathUtils.clamp((deltaAngular - 0.01) / 0.25, 0, 1);
+  const factorVelocidad = THREE.MathUtils.clamp((deltaAngular - 0.015) / 0.32, 0, 1);
   const alphaDinamico = THREE.MathUtils.lerp(minAlpha, maxAlpha, factorVelocidad);
   hueso.quaternion.slerp(tmpQuat, alphaDinamico);
 }
 
-function evaluarBrazoActivo(poseLandmarks, idxHombro, idxCodo, idxMuneca, hayManoDetectada, estadoPrevio) {
-  // Si MediaPipe ya detectó los 21 puntos de la mano, el brazo está activo sin duda
+function evaluarBrazoActivo(poseLandmarks, idxCodo, idxMuneca, hayManoDetectada, estadoPrevio) {
   if (hayManoDetectada) return true;
   if (!poseLandmarks) return false;
 
@@ -368,10 +513,10 @@ function evaluarBrazoActivo(poseLandmarks, idxHombro, idxCodo, idxMuneca, hayMan
   const muneca = poseLandmarks[idxMuneca];
   if (!codo || !muneca) return false;
 
-  const visOk = (codo.visibility || 0) > 0.45 && (muneca.visibility || 0) > 0.45;
-  const limiteInferior = estadoPrevio ? 0.92 : 0.86;
+  const visOk = (codo.visibility || 0) > 0.58 && (muneca.visibility || 0) > 0.58;
+  const limiteInferior = estadoPrevio ? 0.90 : 0.84;
   const dentroY = muneca.y > -0.35 && muneca.y < limiteInferior;
-  const dentroX = muneca.x > -0.10 && muneca.x < 1.10;
+  const dentroX = muneca.x > -0.08 && muneca.x < 1.08;
 
   return visOk && dentroY && dentroX;
 }
@@ -394,13 +539,12 @@ function actualizarAvatar(delta) {
   if (!ultimosResultados) return;
   const { faceLandmarks, poseLandmarks, za: pose3D, leftHandLandmarks, rightHandLandmarks } = ultimosResultados;
 
-  // 1. Rostro y lip-sync
   if (faceLandmarks) {
     tiempoSinRostro = 0;
     const cara = Kalidokit.Face.solve(faceLandmarks, { runtime: 'mediapipe', video: videoElem });
     if (cara) {
-      rotarHuesoAdaptativo('neck', { x: cara.head.x * 0.65, y: cara.head.y * 0.65, z: cara.head.z * 0.65 }, 0.18, 0.48, 'YXZ');
-      rotarHuesoAdaptativo('head', { x: cara.head.x * 0.35, y: cara.head.y * 0.35, z: cara.head.z * 0.35 }, 0.20, 0.50, 'YXZ');
+      rotarHuesoAdaptativo('neck', { x: cara.head.x * 0.65, y: cara.head.y * 0.65, z: cara.head.z * 0.65 }, 0.16, 0.42, 'YXZ');
+      rotarHuesoAdaptativo('head', { x: cara.head.x * 0.35, y: cara.head.y * 0.35, z: cara.head.z * 0.35 }, 0.18, 0.44, 'YXZ');
 
       if (exp) {
         exp.setValue('blinkLeft', THREE.MathUtils.lerp(exp.getValue('blinkLeft') || 0, 1 - cara.eye.l, 0.38));
@@ -430,85 +574,167 @@ function actualizarAvatar(delta) {
     }
   }
 
-  // 2. Cuerpo completo con landmarks pre-filtrados
-  const pose2DFiltrada = filtrarLandmarks(poseLandmarks, bufferPose2D, 0.45);
-  const pose3DFiltrada = filtrarLandmarks(pose3D, bufferPose3D, 0.45);
+  const pose2DFiltrada = filtrarLandmarks(poseLandmarks, bufferPose2D, 0.28);
+  const pose3DFiltrada = filtrarLandmarks(pose3D, bufferPose3D, 0.18);
 
   if (pose2DFiltrada && pose3DFiltrada) {
-    // Anclar muñeca de Pose a la muñeca real de Hand si la mano está detectada (evita que el brazo se quede corto)
-    if (leftHandLandmarks && leftHandLandmarks[0] && pose2DFiltrada[15]) {
-      pose2DFiltrada[15].x = leftHandLandmarks[0].x;
-      pose2DFiltrada[15].y = leftHandLandmarks[0].y;
-    }
-    if (rightHandLandmarks && rightHandLandmarks[0] && pose2DFiltrada[16]) {
-      pose2DFiltrada[16].x = rightHandLandmarks[0].x;
-      pose2DFiltrada[16].y = rightHandLandmarks[0].y;
-    }
-
     const cuerpo = Kalidokit.Pose.solve(pose3DFiltrada, pose2DFiltrada, { runtime: 'mediapipe', video: videoElem });
     if (cuerpo) {
+      const caderaIzqP = pose2DFiltrada[23];
+      const caderaDerP = pose2DFiltrada[24];
+      const rodillaIzq = pose2DFiltrada[25];
+      const rodillaDer = pose2DFiltrada[26];
+      const tobilloIzq = pose2DFiltrada[27];
+      const tobilloDer = pose2DFiltrada[28];
+
+      const piernasVisibles = (rodillaIzq?.visibility || 0) > 0.45 && (rodillaDer?.visibility || 0) > 0.45;
+      const centroCaderaXActual = caderaIzqP && caderaDerP ? (caderaIzqP.x + caderaDerP.x) * 0.5 : null;
+
+      let movPiernas = 0;
+      if (piernasVisibles && prevRodillaIzqY !== null && prevRodillaDerY !== null) {
+        const dRodIzq = Math.abs((rodillaIzq?.y || 0) - prevRodillaIzqY);
+        const dRodDer = Math.abs((rodillaDer?.y || 0) - prevRodillaDerY);
+        const dTobIzq =
+          (tobilloIzq?.visibility || 0) > 0.30 && prevTobilloIzqY !== null
+            ? Math.abs((tobilloIzq?.y || 0) - prevTobilloIzqY)
+            : dRodIzq;
+        const dTobDer =
+          (tobilloDer?.visibility || 0) > 0.30 && prevTobilloDerY !== null
+            ? Math.abs((tobilloDer?.y || 0) - prevTobilloDerY)
+            : dRodDer;
+
+        movPiernas = (dRodIzq + dRodDer + dTobIzq + dTobDer) * 0.25;
+      }
+
+      const dCaderaX =
+        centroCaderaXActual !== null && prevCaderaX !== null
+          ? Math.abs(centroCaderaXActual - prevCaderaX)
+          : 0;
+
+      prevRodillaIzqY = rodillaIzq?.y ?? prevRodillaIzqY;
+      prevRodillaDerY = rodillaDer?.y ?? prevRodillaDerY;
+      prevTobilloIzqY = tobilloIzq?.y ?? prevTobilloIzqY;
+      prevTobilloDerY = tobilloDer?.y ?? prevTobilloDerY;
+      prevCaderaX = centroCaderaXActual ?? prevCaderaX;
+
+      const senalCaminata = Math.max(movPiernas * 26, dCaderaX * 18);
+      const objetivoCaminata =
+        piernasVisibles && senalCaminata > 0.05
+          ? THREE.MathUtils.clamp(senalCaminata, 0.45, 1.0)
+          : 0.0;
+
+      intensidadCaminata = THREE.MathUtils.lerp(intensidadCaminata, objetivoCaminata, 0.16);
+      if (intensidadCaminata > 0.03) {
+        faseCaminata += delta * 6.5;
+      }
+
+      const sinFase = Math.sin(faseCaminata);
+      const cosFase = Math.cos(faseCaminata);
+      const rebotePaso = Math.abs(sinFase) * 0.035 * intensidadCaminata;
+
       rotarHuesoAdaptativo('hips', {
-        x: cuerpo.Hips.rotation.x * 0.85,
-        y: cuerpo.Hips.rotation.y * 0.85,
-        z: cuerpo.Hips.rotation.z * 0.85
-      }, 0.16, 0.38, 'YXZ');
+        x: cuerpo.Hips.rotation.x * 0.45,
+        y: 0,
+        z: 0
+      }, 0.12, 0.26, 'YXZ');
 
       rotarHuesoAdaptativo('spine', {
-        x: cuerpo.Spine.x * 0.70 + ondaRespiracion * 0.5,
-        y: cuerpo.Spine.y * 0.70,
-        z: cuerpo.Spine.z * 0.70
-      }, 0.18, 0.40, 'YXZ');
+        x: cuerpo.Spine.x * 0.55 + ondaRespiracion * 0.5 + rebotePaso,
+        y: cuerpo.Spine.y * 0.35,
+        z: cuerpo.Spine.z * 0.45
+      }, 0.14, 0.32, 'YXZ');
 
       rotarHuesoAdaptativo('chest', {
-        x: cuerpo.Spine.x * 0.50 + ondaRespiracion,
-        y: cuerpo.Spine.y * 0.50,
-        z: cuerpo.Spine.z * 0.50
-      }, 0.18, 0.40, 'YXZ');
+        x: cuerpo.Spine.x * 0.40 + ondaRespiracion + rebotePaso * 0.7,
+        y: cuerpo.Spine.y * 0.30,
+        z: cuerpo.Spine.z * 0.35
+      }, 0.14, 0.32, 'YXZ');
 
-      brazoIzqActivo = evaluarBrazoActivo(pose2DFiltrada, 11, 13, 15, Boolean(leftHandLandmarks), brazoIzqActivo);
-      brazoDerActivo = evaluarBrazoActivo(pose2DFiltrada, 12, 14, 16, Boolean(rightHandLandmarks), brazoDerActivo);
+      brazoIzqActivo = evaluarBrazoActivo(pose2DFiltrada, 13, 15, Boolean(leftHandLandmarks), brazoIzqActivo);
+      brazoDerActivo = evaluarBrazoActivo(pose2DFiltrada, 14, 16, Boolean(rightHandLandmarks), brazoDerActivo);
 
-      // Brazo Izquierdo
-      if (brazoIzqActivo) {
+      if (brazoIzqActivo && cuerpo.LeftUpperArm && cuerpo.LeftLowerArm) {
         tiempoSinBrazoIzq = 0;
-        rotarHuesoAdaptativo('leftUpperArm', cuerpo.LeftUpperArm, 0.35, 0.75, 'XYZ');
-        rotarHuesoAdaptativo('leftLowerArm', cuerpo.LeftLowerArm, 0.38, 0.78, 'XYZ');
+        rotarHuesoAdaptativo('leftUpperArm', cuerpo.LeftUpperArm, 0.26, 0.58, 'XYZ');
+        rotarHuesoAdaptativo('leftLowerArm', cuerpo.LeftLowerArm, 0.28, 0.60, 'XYZ');
       } else {
         tiempoSinBrazoIzq += delta;
-        if (tiempoSinBrazoIzq > 0.2) {
-          rotarHuesoAdaptativo('leftUpperArm', { x: 0.05, y: 0.05, z: 1.22 }, 0.14, 0.25, 'ZXY');
-          rotarHuesoAdaptativo('leftLowerArm', { x: 0.0, y: 0.15, z: 0.12 }, 0.14, 0.25, 'ZXY');
+        if (tiempoSinBrazoIzq > 0.28) {
+          rotarHuesoAdaptativo('leftUpperArm', { x: 0.05, y: 0.05, z: 1.22 }, 0.16, 0.28, 'ZXY');
+          rotarHuesoAdaptativo('leftLowerArm', { x: 0.0, y: 0.15, z: 0.12 }, 0.16, 0.28, 'ZXY');
         }
       }
 
-      // Brazo Derecho
-      if (brazoDerActivo) {
+      if (brazoDerActivo && cuerpo.RightUpperArm && cuerpo.RightLowerArm) {
         tiempoSinBrazoDer = 0;
-        rotarHuesoAdaptativo('rightUpperArm', cuerpo.RightUpperArm, 0.35, 0.75, 'XYZ');
-        rotarHuesoAdaptativo('rightLowerArm', cuerpo.RightLowerArm, 0.38, 0.78, 'XYZ');
+        rotarHuesoAdaptativo('rightUpperArm', cuerpo.RightUpperArm, 0.26, 0.58, 'XYZ');
+        rotarHuesoAdaptativo('rightLowerArm', cuerpo.RightLowerArm, 0.28, 0.60, 'XYZ');
       } else {
         tiempoSinBrazoDer += delta;
-        if (tiempoSinBrazoDer > 0.2) {
-          rotarHuesoAdaptativo('rightUpperArm', { x: 0.05, y: -0.05, z: -1.22 }, 0.14, 0.25, 'ZXY');
-          rotarHuesoAdaptativo('rightLowerArm', { x: 0.0, y: -0.15, z: -0.12 }, 0.14, 0.25, 'ZXY');
+        if (tiempoSinBrazoDer > 0.28) {
+          rotarHuesoAdaptativo('rightUpperArm', { x: 0.05, y: -0.05, z: -1.22 }, 0.16, 0.28, 'ZXY');
+          rotarHuesoAdaptativo('rightLowerArm', { x: 0.0, y: -0.15, z: -0.12 }, 0.16, 0.28, 'ZXY');
         }
       }
 
-      // Piernas solo si tienen visibilidad real
-      const piernasVisibles = (pose2DFiltrada[25]?.visibility || 0) > 0.58 && (pose2DFiltrada[26]?.visibility || 0) > 0.58;
-      if (piernasVisibles) {
-        rotarHuesoAdaptativo('rightUpperLeg', cuerpo.RightUpperLeg, 0.16, 0.38, 'XYZ');
-        rotarHuesoAdaptativo('rightLowerLeg', cuerpo.RightLowerLeg, 0.16, 0.38, 'XYZ');
-        rotarHuesoAdaptativo('leftUpperLeg', cuerpo.LeftUpperLeg, 0.16, 0.38, 'XYZ');
-        rotarHuesoAdaptativo('leftLowerLeg', cuerpo.LeftLowerLeg, 0.16, 0.38, 'XYZ');
+      const pasoMusloIzq = sinFase * 0.58 * intensidadCaminata;
+      const pasoMusloDer = -sinFase * 0.58 * intensidadCaminata;
+      const pasoRodillaIzq = -Math.max(0, -cosFase) * 0.72 * intensidadCaminata;
+      const pasoRodillaDer = -Math.max(0, cosFase) * 0.72 * intensidadCaminata;
+
+      if (piernasVisibles && cuerpo.LeftUpperLeg && cuerpo.RightUpperLeg) {
+        rotarHuesoAdaptativo(
+          'leftUpperLeg',
+          {
+            x: THREE.MathUtils.clamp(pasoMusloIzq, -0.85, 0.85),
+            y: 0,
+            z: 0.04
+          },
+          0.18,
+          0.42,
+          'XYZ'
+        );
+        rotarHuesoAdaptativo(
+          'leftLowerLeg',
+          {
+            x: THREE.MathUtils.clamp(pasoRodillaIzq, -1.15, 0.0),
+            y: 0,
+            z: 0
+          },
+          0.18,
+          0.42,
+          'XYZ'
+        );
+
+        rotarHuesoAdaptativo(
+          'rightUpperLeg',
+          {
+            x: THREE.MathUtils.clamp(pasoMusloDer, -0.85, 0.85),
+            y: 0,
+            z: -0.04
+          },
+          0.18,
+          0.42,
+          'XYZ'
+        );
+        rotarHuesoAdaptativo(
+          'rightLowerLeg',
+          {
+            x: THREE.MathUtils.clamp(pasoRodillaDer, -1.15, 0.0),
+            y: 0,
+            z: 0
+          },
+          0.18,
+          0.42,
+          'XYZ'
+        );
       } else {
-        rotarHuesoAdaptativo('rightUpperLeg', { x: 0, y: 0, z: -0.02 }, 0.10, 0.18, 'XYZ');
-        rotarHuesoAdaptativo('rightLowerLeg', { x: 0, y: 0, z: 0 }, 0.10, 0.18, 'XYZ');
-        rotarHuesoAdaptativo('leftUpperLeg', { x: 0, y: 0, z: 0.02 }, 0.10, 0.18, 'XYZ');
-        rotarHuesoAdaptativo('leftLowerLeg', { x: 0, y: 0, z: 0 }, 0.10, 0.18, 'XYZ');
+        rotarHuesoAdaptativo('leftUpperLeg', { x: 0, y: 0, z: 0.04 }, 0.12, 0.22, 'XYZ');
+        rotarHuesoAdaptativo('leftLowerLeg', { x: 0, y: 0, z: 0 }, 0.12, 0.22, 'XYZ');
+        rotarHuesoAdaptativo('rightUpperLeg', { x: 0, y: 0, z: -0.04 }, 0.12, 0.22, 'XYZ');
+        rotarHuesoAdaptativo('rightLowerLeg', { x: 0, y: 0, z: 0 }, 0.12, 0.22, 'XYZ');
       }
 
-      // Posición espacial X, Y, Z estabilizada
       const hombroIzq = pose2DFiltrada[11];
       const hombroDer = pose2DFiltrada[12];
       const caderaIzq = pose2DFiltrada[23];
@@ -536,16 +762,16 @@ function actualizarAvatar(delta) {
         );
 
         const targetX = THREE.MathUtils.clamp(-deltaX * 4.2, -2.4, 2.4);
-        const targetY = THREE.MathUtils.clamp(-deltaY * 1.7, -0.45, 0.65);
+        const targetY = THREE.MathUtils.clamp(-deltaY * 1.7 + rebotePaso * 0.5, -0.45, 0.65);
         const targetZ = THREE.MathUtils.clamp(ratioZ * 3.8, -2.0, 2.0);
 
-        currentVrm.scene.position.x = THREE.MathUtils.lerp(currentVrm.scene.position.x, targetX, 0.16);
-        currentVrm.scene.position.y = THREE.MathUtils.lerp(currentVrm.scene.position.y, targetY, 0.18);
-        currentVrm.scene.position.z = THREE.MathUtils.lerp(currentVrm.scene.position.z, targetZ, 0.14);
+        currentVrm.scene.position.x = THREE.MathUtils.lerp(currentVrm.scene.position.x, targetX, 0.14);
+        currentVrm.scene.position.y = THREE.MathUtils.lerp(currentVrm.scene.position.y, targetY, 0.15);
+        currentVrm.scene.position.z = THREE.MathUtils.lerp(currentVrm.scene.position.z, targetZ, 0.12);
 
         const velocidadLateral = targetX - currentVrm.scene.position.x;
-        const giroCuerpo = Math.PI + THREE.MathUtils.clamp(velocidadLateral * 0.35 + (cuerpo.Hips.rotation.y * 0.55), -0.85, 0.85);
-        currentVrm.scene.rotation.y = THREE.MathUtils.lerp(currentVrm.scene.rotation.y, giroCuerpo, 0.16);
+        const giroCuerpo = Math.PI + THREE.MathUtils.clamp(velocidadLateral * 0.35 + (cuerpo.Hips.rotation.y * 0.50), -0.85, 0.85);
+        currentVrm.scene.rotation.y = THREE.MathUtils.lerp(currentVrm.scene.rotation.y, giroCuerpo, 0.14);
 
         shadowRing.position.x = currentVrm.scene.position.x;
         shadowRing.position.z = currentVrm.scene.position.z;
@@ -555,16 +781,15 @@ function actualizarAvatar(delta) {
     }
   }
 
-  // 3. Manos y dedos
   if (leftHandLandmarks) {
     tiempoSinManoIzq = 0;
     const manoIzq = Kalidokit.Hand.solve(leftHandLandmarks, 'Left');
     if (manoIzq) {
-      rotarHuesoAdaptativo('leftHand', manoIzq.LeftWrist, 0.28, 0.68, 'ZXY');
+      rotarHuesoAdaptativo('leftHand', manoIzq.LeftWrist, 0.22, 0.52, 'ZXY');
       ['Thumb', 'Index', 'Middle', 'Ring', 'Little'].forEach((dedo) => {
         ['Proximal', 'Intermediate', 'Distal'].forEach((falange) => {
           const clave = `Left${dedo}${falange}`;
-          rotarHuesoAdaptativo(`left${dedo}${falange}`, manoIzq[clave], 0.30, 0.70, 'ZXY');
+          rotarHuesoAdaptativo(`left${dedo}${falange}`, manoIzq[clave], 0.24, 0.55, 'ZXY');
         });
       });
     }
@@ -584,11 +809,11 @@ function actualizarAvatar(delta) {
     tiempoSinManoDer = 0;
     const manoDer = Kalidokit.Hand.solve(rightHandLandmarks, 'Right');
     if (manoDer) {
-      rotarHuesoAdaptativo('rightHand', manoDer.RightWrist, 0.28, 0.68, 'ZXY');
+      rotarHuesoAdaptativo('rightHand', manoDer.RightWrist, 0.22, 0.52, 'ZXY');
       ['Thumb', 'Index', 'Middle', 'Ring', 'Little'].forEach((dedo) => {
         ['Proximal', 'Intermediate', 'Distal'].forEach((falange) => {
           const clave = `Right${dedo}${falange}`;
-          rotarHuesoAdaptativo(`right${dedo}${falange}`, manoDer[clave], 0.30, 0.70, 'ZXY');
+          rotarHuesoAdaptativo(`right${dedo}${falange}`, manoDer[clave], 0.24, 0.55, 'ZXY');
         });
       });
     }
@@ -605,7 +830,6 @@ function actualizarAvatar(delta) {
   }
 }
 
-// --- 7. BUCLE PRINCIPAL ---
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
